@@ -1,4 +1,3 @@
----
 openapi: 3.0.1
 info:
   title: Vozrozhdenie API
@@ -6,17 +5,19 @@ info:
 paths:
   "/api/v1/health":
     get:
+      security: []
+      operationId: getHealth
       summary: Проверка состояния сервиса
       tags:
-      - System
+        - System
       responses:
-        '200':
+        "200":
           description: сервис работает
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Health"
-        '503':
+        "503":
           description: БД недоступна
           content:
             application/json:
@@ -30,18 +31,18 @@ components:
         status:
           type: string
           enum:
-          - ok
-          - error
+            - ok
+            - error
         db:
           type: string
           enum:
-          - ok
-          - error
+            - ok
+            - error
         version:
           type: string
       required:
-      - status
-      - db
-      - version
+        - status
+        - db
+        - version
 servers:
-- url: http://localhost:3000
+  - url: http://localhost:3000
