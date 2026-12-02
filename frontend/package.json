@@ -13,7 +13,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "api:types": "npx --yes openapi-typescript@7.13.0 ../backend/swagger/v1/openapi.yaml -o src/api/schema.d.ts"
+    "api:types": "npx --yes openapi-typescript@7.13.0 ../api/openapi.yaml -o src/api/schema.d.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.107.1",
