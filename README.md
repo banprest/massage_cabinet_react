@@ -12,7 +12,7 @@
 
 ## Стек
 
-Ruby 4.0+, Rails 8 в режиме API, PostgreSQL / React + TypeScript, React Router, Vitest / Docker Compose (Postgres) + нативный запуск Rails и Vite, GitHub Actions, Kamal 2
+Go 1.27, PostgreSQL 18, pgx и Goose / React + TypeScript, React Router, Vitest / Docker Compose для локальной базы, GitHub Actions, Kamal 2
 
 ## Документация
 
@@ -22,20 +22,32 @@ Ruby 4.0+, Rails 8 в режиме API, PostgreSQL / React + TypeScript, React R
 
 ### Требования
 
-- Ruby (версия — `backend/.ruby-version`)
+- Go (версия указана в `backend/go.mod`) и Make
+- `golangci-lint` v2 с поддержкой Go 1.27 для проверки бэкенда
 - Node.js (версия — `frontend/.nvmrc`, удобно через nvm: `nvm use`)
 - Docker (для PostgreSQL)
 
 ### Бэкенд
 
+Из корня репозитория запусти PostgreSQL и дождись статуса `healthy`.
+
 ```bash
-cd ~/massage_cabinet_react
-docker compose up -d # PostgreSQL
-cd backend
-bundle install
-bin/rails db:prepare
-bin/rails server
+docker compose up -d db
+docker compose ps db
 ```
+
+Перейди в `backend/` и задай адрес локальной базы. В примере указан порт `5433`, который Docker Compose открывает на компьютере. Остальные настройки перечислены в [backend/.env.example](backend/.env.example).
+
+```bash
+cd backend
+export DATABASE_URL='postgres://postgres:postgres@localhost:5433/postgres?sslmode=disable'
+make migrate-up
+make run
+```
+
+Во втором терминале проверь `curl -i http://localhost:3000/up`. Ожидается статус `200 OK` и тело `ok`. Чтобы остановить сервер, нажми Ctrl+C в терминале запуска.
+
+Из `backend/` можно запустить тесты через `make test` и анализ кода через `make lint`. Для отката последней миграции в локальной БД используй `make migrate-down` в терминале, где задан `DATABASE_URL`.
 
 ### Фронтенд
 
@@ -46,7 +58,7 @@ npm install
 npm run dev
 ```
 
-запросы /api проксируются в Rails на :3000, поэтому бэкенд должен быть запущен
+В режиме разработки Vite проксирует запросы к `/api` на `http://localhost:3000`. В текущем Go-каркасе доступна проверка `GET /up`. Контрактный эндпоинт `GET /api/v1/health` появится в задаче #22.
 
 ### Проверки фронтенда
 
