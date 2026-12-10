@@ -8,7 +8,7 @@ import (
 
 func get(t *testing.T, url string) *httptest.ResponseRecorder {
 	t.Helper()
-	router := NewRouter()
+	router := NewRouter(fakePinger{}, "test")
 	req := httptest.NewRequest(http.MethodGet, url, nil)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
