@@ -12,8 +12,10 @@ func handleUp(w http.ResponseWriter, r *http.Request) {
 		log.Printf("write /up response: %v", err)
 	}
 }
-func NewRouter() *http.ServeMux {
+func NewRouter(db Pinger, version string) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /up", handleUp)
+	strict := NewStrictHandler(healthHandler{db: db, version: version}, nil)
+	HandlerFromMux(strict, mux)
 	return mux
 }

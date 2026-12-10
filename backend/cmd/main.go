@@ -15,6 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+var version = "dev"
+
 func run() error {
 	var handler slog.Handler
 	cfg, err := config.Load()
@@ -42,7 +44,7 @@ func run() error {
 		return err
 	}
 
-	mux := httpapi.NewRouter()
+	mux := httpapi.NewRouter(pool, version)
 	server := &http.Server{
 		Addr:              addr,
 		Handler:           mux,
