@@ -1,6 +1,6 @@
 module github.com/banprest/massage_cabinet_react/backend
 
-go 1.27.4
+go 1.27.5
 
 require github.com/jackc/pgx/v5 v5.13.0
 
