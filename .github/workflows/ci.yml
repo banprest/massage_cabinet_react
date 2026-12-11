@@ -10,7 +10,37 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          base: main
+          filters: |
+            backend:
+              - 'backend/**'
+              - 'api/**'
+              - '.github/workflows/**'
+            frontend:
+              - 'frontend/**'
+              - 'api/**'
+              - '.github/workflows/**'
+
   backend:
+    needs: changes
+    if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
 
     defaults:
@@ -64,7 +94,14 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
           "$(go env GOPATH)/bin/govulncheck" ./...
 
+      - name: Verify generated Go code
+        run: |
+          make generate
+          git diff --exit-code -- internal/httpapi/api.gen.go
+
   frontend:
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
 
     defaults:
@@ -98,3 +135,35 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Verify generated TypeScript types
+        run: |
+          npm run api:types
+          git diff --exit-code -- src/api/schema.d.ts
+  required:
+    name: CI required
+    runs-on: ubuntu-latest
+    needs: [changes, backend, frontend]
+    if: ${{ always() }}
+    env:
+      CHANGES_RESULT: ${{ needs.changes.result }}
+      BACKEND_NEEDED: ${{ needs.changes.outputs.backend }}
+      BACKEND_RESULT: ${{ needs.backend.result }}
+      FRONTEND_NEEDED: ${{ needs.changes.outputs.frontend }}
+      FRONTEND_RESULT: ${{ needs.frontend.result }}
+    steps:
+      - name: Check required jobs
+        shell: bash
+        run: |
+          echo "changes=$CHANGES_RESULT backend=$BACKEND_NEEDED:$BACKEND_RESULT frontend=$FRONTEND_NEEDED:$FRONTEND_RESULT"
+          [[ "$CHANGES_RESULT" == success ]]
+
+          check_job() {
+            case "$1:$2" in
+              true:success|false:skipped) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+
+          check_job "$BACKEND_NEEDED" "$BACKEND_RESULT"
+          check_job "$FRONTEND_NEEDED" "$FRONTEND_RESULT"
