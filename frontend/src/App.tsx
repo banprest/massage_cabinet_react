@@ -3,6 +3,7 @@ import { Layout } from "@/components/Layout";
 import { HomePage } from "@/pages/HomePage";
 import { StatusPage } from "@/pages/StatusPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { LoginPage } from "./pages/LoginPage";
 
 export default function App() {
   return (
@@ -11,6 +12,7 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="status" element={<StatusPage />} />
         <Route path="*" element={<NotFoundPage />} />
+        <Route path="login" element={<LoginPage />} />
       </Route>
     </Routes>
   );

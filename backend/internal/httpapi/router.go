@@ -3,6 +3,8 @@ package httpapi
 import (
 	"log"
 	"net/http"
+
+	"github.com/alexedwards/scs/v2"
 )
 
 func handleUp(w http.ResponseWriter, r *http.Request) {
@@ -12,10 +14,22 @@ func handleUp(w http.ResponseWriter, r *http.Request) {
 		log.Printf("write /up response: %v", err)
 	}
 }
-func NewRouter(db Pinger, version string) *http.ServeMux {
+func NewRouter(
+	db Pinger,
+	version string,
+	users authUsers,
+	sessions *scs.SessionManager,
+) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /up", handleUp)
-	strict := NewStrictHandler(healthHandler{db: db, version: version}, nil)
+
+	api := apiHandler{
+		healthHandler: healthHandler{db: db, version: version},
+		users:         users,
+		sessions:      sessions,
+	}
+
+	strict := NewStrictHandler(api, nil)
 	HandlerFromMux(strict, mux)
 	return mux
 }

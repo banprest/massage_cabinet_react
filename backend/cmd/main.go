@@ -10,6 +10,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/alexedwards/scs/pgxstore"
+	"github.com/alexedwards/scs/v2"
+	"github.com/banprest/massage_cabinet_react/backend/internal/auth"
 	"github.com/banprest/massage_cabinet_react/backend/internal/config"
 	"github.com/banprest/massage_cabinet_react/backend/internal/httpapi"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -44,10 +47,18 @@ func run() error {
 		return err
 	}
 
-	mux := httpapi.NewRouter(pool, version)
+	store := pgxstore.New(pool)
+	defer store.StopCleanup()
+
+	sessions := scs.New()
+	sessions.Store = store
+	sessions.Cookie.Secure = cfg.AppEnv == "production"
+
+	users := auth.NewStore(pool)
+	mux := httpapi.NewRouter(pool, version, users, sessions)
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           mux,
+		Handler:           sessions.LoadAndSave(mux),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	logger.Info("starting HTTP server", "addr", addr, "env", cfg.AppEnv)
