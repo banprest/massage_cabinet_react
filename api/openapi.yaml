@@ -3,6 +3,48 @@ info:
   title: Vozrozhdenie API
   version: v1
 paths:
+  "/api/v1/auth/me":
+    get:
+      security: []
+      operationId: getMe
+      responses:
+        "200":
+          description: вернулся юзер сессии
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/MeIdentity"
+        "401":
+          description: нет действующей сессии
+        "500":
+          description: ошибка БД
+  "/api/v1/auth/logout":
+    post:
+      operationId: logout
+      responses:
+        "204":
+          description: удаление сессии, при отсутствие её ответ тот же
+        "500":
+          description: внутренняя ошибка сервиса
+  "/api/v1/auth/login":
+    post:
+      security: []
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/LoginRequest"
+      responses:
+        "204":
+          description: логин прошёл
+        "400":
+          description: некорректный запрос
+        "401":
+          description: неверные данные
+        "500":
+          description: внутренняя ошибка сервиса
   "/api/v1/health":
     get:
       security: []
@@ -25,6 +67,26 @@ paths:
                 "$ref": "#/components/schemas/Health"
 components:
   schemas:
+    MeIdentity:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+        role:
+          type: string
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
     Health:
       type: object
       properties:

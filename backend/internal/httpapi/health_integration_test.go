@@ -27,7 +27,7 @@ func TestHealthWithPostgres(t *testing.T) {
 	}
 	t.Cleanup(pool.Close)
 
-	router := NewRouter(pool, "integration")
+	router := NewRouter(pool, "integration", nil, nil)
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)

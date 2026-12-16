@@ -30,7 +30,7 @@ func TestHealth(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			router := NewRouter(fakePinger{err: tt.pingErr}, "test")
+			router := NewRouter(fakePinger{err: tt.pingErr}, "test", nil, nil)
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/health", nil)
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
