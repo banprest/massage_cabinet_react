@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -66,6 +67,11 @@ func TestLoginFailures(t *testing.T) {
 			body:       `{"email":"demo@example.test","password":""}`,
 			wantStatus: http.StatusBadRequest,
 		},
+		{
+			name:       "wrong email",
+			body:       `{"email":"wrong-email@example.test","password":"test-password"}`,
+			wantStatus: http.StatusUnauthorized,
+		},
 	}
 
 	for _, tt := range tests {
@@ -109,12 +115,13 @@ func TestAuthSessionLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("hash test password: %v", err)
 	}
-	users := loginUserFinder{user: auth.User{
+	authUser := auth.User{
 		ID:           42,
 		Email:        "demo@example.test",
 		PasswordHash: hash,
 		Role:         "master",
-	}}
+	}
+	users := loginUserFinder{user: authUser}
 	sessions := scs.New()
 	mux := NewRouter(fakePinger{}, "test", users, sessions)
 	handler := sessions.LoadAndSave(mux)
@@ -161,6 +168,29 @@ func TestAuthSessionLifecycle(t *testing.T) {
 	if meRec.Code != http.StatusOK {
 		t.Fatalf("me status = %d, want 200", meRec.Code)
 	}
+	body := meRec.Body.Bytes()
+	var gotUser MeIdentity
+	if err := json.Unmarshal(body, &gotUser); err != nil {
+		t.Fatalf("parse error: %v", err)
+	}
+	if gotUser.Email == nil {
+		t.Fatal("email is missing")
+	}
+	if gotUser.Id == nil {
+		t.Fatal("id is missing")
+	}
+	if gotUser.Role == nil {
+		t.Fatal("role is missing")
+	}
+	if *gotUser.Email != authUser.Email {
+		t.Fatalf("incorrect email got: %s, want: %s", *gotUser.Email, authUser.Email)
+	}
+	if *gotUser.Id != authUser.ID {
+		t.Fatalf("incorrect id got: %d, want: %d", *gotUser.Id, authUser.ID)
+	}
+	if *gotUser.Role != authUser.Role {
+		t.Fatalf("incorrect role got: %s, want: %s", *gotUser.Role, authUser.Role)
+	}
 	// 4. Отправляем logout с той же cookie.
 	// Сервер по её токену поймёт, какую сессию завершить.
 	logoutReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
@@ -182,5 +212,14 @@ func TestAuthSessionLifecycle(t *testing.T) {
 	handler.ServeHTTP(meAfterLogoutRec, meAfterLogoutReq)
 	if meAfterLogoutRec.Code != http.StatusUnauthorized {
 		t.Fatalf("me after logout status = %d, want 401", meAfterLogoutRec.Code)
+	}
+
+	logoutReq = httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	logoutReq.AddCookie(sessionCookie)
+
+	logoutRec = httptest.NewRecorder()
+	handler.ServeHTTP(logoutRec, logoutReq)
+	if logoutRec.Code != http.StatusNoContent {
+		t.Fatalf("second logout status = %d, want 204", logoutRec.Code)
 	}
 }
