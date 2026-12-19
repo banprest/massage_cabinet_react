@@ -17,6 +17,59 @@ type loginUserFinder struct {
 	user auth.User
 }
 
+func loginAs(t *testing.T, role string) (http.Handler, *http.Cookie, auth.User) {
+	t.Helper()
+
+	hash, err := auth.HashPassword("test-password")
+	if err != nil {
+		t.Fatalf("hash test password: %v", err)
+	}
+
+	authUser := auth.User{
+		ID:           42,
+		Email:        "demo@example.test",
+		PasswordHash: hash,
+		Role:         role,
+	}
+	users := loginUserFinder{user: authUser}
+
+	authUserBody := `{"email":"demo@example.test","password":"test-password"}`
+
+	sessions := scs.New()
+	mux := NewRouter(fakePinger{}, "test", users, sessions)
+	handler := sessions.LoadAndSave(mux)
+
+	req := httptest.NewRequest(
+		http.MethodPost, "/api/v1/auth/login", strings.NewReader(authUserBody),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	res := rec.Result()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("status = %d, want %d", res.StatusCode, http.StatusNoContent)
+	}
+
+	var sessionCookie *http.Cookie
+
+	for _, cookie := range res.Cookies() {
+		if cookie.Name == sessions.Cookie.Name && cookie.Value != "" {
+			sessionCookie = cookie
+			break
+		}
+	}
+
+	if sessionCookie == nil {
+		t.Fatal("login did not return a session cookie")
+	}
+
+	return handler, sessionCookie, authUser
+
+}
+
 func (f loginUserFinder) FindByEmail(_ context.Context, email string) (auth.User, error) {
 	if email != f.user.Email {
 		return auth.User{}, pgx.ErrNoRows
@@ -110,54 +163,7 @@ func TestLoginFailures(t *testing.T) {
 }
 
 func TestAuthSessionLifecycle(t *testing.T) {
-	// Здесь ты создаёшь users, sessions и mux.
-	hash, err := auth.HashPassword("test-password")
-	if err != nil {
-		t.Fatalf("hash test password: %v", err)
-	}
-	authUser := auth.User{
-		ID:           42,
-		Email:        "demo@example.test",
-		PasswordHash: hash,
-		Role:         "master",
-	}
-	users := loginUserFinder{user: authUser}
-	sessions := scs.New()
-	mux := NewRouter(fakePinger{}, "test", users, sessions)
-	handler := sessions.LoadAndSave(mux)
-
-	// 1. Собираем первый запрос. loginReq — то, что получит сервер.
-	loginReq := httptest.NewRequest(
-		http.MethodPost,
-		"/api/v1/auth/login",
-		strings.NewReader(`{"email":"demo@example.test","password":"test-password"}`),
-	)
-	loginReq.Header.Set("Content-Type", "application/json")
-
-	// loginRec — место, куда обработчик запишет ответ.
-	// ServeHTTP принимает сначала запись ответа, затем входящий запрос.
-	loginRec := httptest.NewRecorder()
-	handler.ServeHTTP(loginRec, loginReq)
-	if loginRec.Code != http.StatusNoContent {
-		t.Fatalf("login status = %d, want 204", loginRec.Code)
-	}
-
-	// 2. Читаем ответ первого запроса и берём из него cookie.
-	loginRes := loginRec.Result()
-	defer func() { _ = loginRes.Body.Close() }()
-
-	// Пока cookie не найдена, sessionCookie равна nil.
-	var sessionCookie *http.Cookie
-	for _, cookie := range loginRes.Cookies() {
-		if cookie.Name == sessions.Cookie.Name && cookie.Value != "" {
-			sessionCookie = cookie
-			break // Нашли нужную cookie, дальше список смотреть не нужно.
-		}
-	}
-	if sessionCookie == nil {
-		t.Fatal("login did not return a session cookie")
-	}
-
+	handler, sessionCookie, authUser := loginAs(t, "master")
 	// 3. Собираем второй запрос. У GET в этом тесте нет тела, поэтому nil.
 	meReq := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
 	meReq.AddCookie(sessionCookie) // Переносим cookie из ответа login в новый запрос.

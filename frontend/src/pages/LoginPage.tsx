@@ -1,6 +1,7 @@
 import { useMe } from "@/api/useMe";
 import { LoginForm } from "./LoginForm";
 import { useLogout } from "@/api/useLogout";
+import { NavLink } from "react-router";
 
 export function LoginPage() {
   const { data, isPending, isError, error } = useMe();
@@ -18,6 +19,9 @@ export function LoginPage() {
       ) : (
         <div>
           <p>Вы вошли как {data.email}</p>
+          {(data.role === "admin" || data.role === "master") && (
+            <NavLink to="/master">Кабинет</NavLink>
+          )}
           <button
             type="button"
             onClick={() => logout.mutate()}

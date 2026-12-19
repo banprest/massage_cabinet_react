@@ -7,7 +7,6 @@ import (
 
 	"github.com/alexedwards/scs/v2"
 	"github.com/banprest/massage_cabinet_react/backend/internal/auth"
-	"github.com/jackc/pgx/v5"
 )
 
 const sessionUserIDKey = "user_id"
@@ -44,23 +43,17 @@ func (h apiHandler) Login(ctx context.Context, request LoginRequestObject) (Logi
 	if err != nil {
 		return Login500Response{}, nil
 	}
-	h.sessions.Put(ctx, "user_id", identity.ID)
+	h.sessions.Put(ctx, sessionUserIDKey, identity.ID)
 	return Login204Response{}, nil
 }
 
 func (h apiHandler) GetMe(ctx context.Context, _ GetMeRequestObject) (GetMeResponseObject, error) {
-	id := h.sessions.GetInt64(ctx, sessionUserIDKey)
-	if id == 0 {
-		return GetMe401Response{}, nil
-	}
+	identity, ok := identityFromContext(ctx)
 
-	identity, err := h.users.FindIdentityById(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return GetMe401Response{}, nil
-	}
-	if err != nil {
+	if !ok {
 		return GetMe500Response{}, nil
 	}
+
 	return GetMe200JSONResponse{Id: &identity.ID, Email: &identity.Email, Role: &identity.Role}, nil
 }
 

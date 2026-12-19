@@ -29,7 +29,7 @@ func NewRouter(
 		sessions:      sessions,
 	}
 
-	strict := NewStrictHandler(api, nil)
+	strict := NewStrictHandler(api, []StrictMiddlewareFunc{api.requireUser})
 	HandlerFromMux(strict, mux)
 	return mux
 }
