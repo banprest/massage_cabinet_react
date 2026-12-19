@@ -94,6 +94,9 @@ type ServerInterface interface {
 	// GetHealth Проверка состояния сервиса
 	// (GET /api/v1/health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+
+	// (GET /api/v1/master/cabinet)
+	GetMasterCabinet(w http.ResponseWriter, r *http.Request)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -152,6 +155,20 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMasterCabinet operation middleware
+func (siw *ServerInterfaceWrapper) GetMasterCabinet(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMasterCabinet(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -281,6 +298,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/master/cabinet", wrapper.GetMasterCabinet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/auth/me", wrapper.GetMe)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/logout", wrapper.Logout)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/auth/login", wrapper.Login)
@@ -424,6 +442,51 @@ func (response GetHealth503JSONResponse) VisitGetHealthResponse(w http.ResponseW
 	return err
 }
 
+type GetMasterCabinetRequestObject struct {
+}
+
+type GetMasterCabinetResponseObject interface {
+	VisitGetMasterCabinetResponse(w http.ResponseWriter) error
+}
+
+type GetMasterCabinet200JSONResponse MeIdentity
+
+func (response GetMasterCabinet200JSONResponse) VisitGetMasterCabinetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMasterCabinet401Response struct {
+}
+
+func (response GetMasterCabinet401Response) VisitGetMasterCabinetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type GetMasterCabinet403Response struct {
+}
+
+func (response GetMasterCabinet403Response) VisitGetMasterCabinetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type GetMasterCabinet500Response struct {
+}
+
+func (response GetMasterCabinet500Response) VisitGetMasterCabinetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(500)
+	return nil
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 
@@ -438,6 +501,9 @@ type StrictServerInterface interface {
 	// GetHealth Проверка состояния сервиса
 	// (GET /api/v1/health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
+
+	// (GET /api/v1/master/cabinet)
+	GetMasterCabinet(ctx context.Context, request GetMasterCabinetRequestObject) (GetMasterCabinetResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -575,6 +641,30 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHealthResponseObject); ok {
 		if err := validResponse.VisitGetHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMasterCabinet operation middleware
+func (sh *strictHandler) GetMasterCabinet(w http.ResponseWriter, r *http.Request) {
+	var request GetMasterCabinetRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMasterCabinet(ctx, request.(GetMasterCabinetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMasterCabinet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMasterCabinetResponseObject); ok {
+		if err := validResponse.VisitGetMasterCabinetResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
