@@ -7,7 +7,13 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      "/api": "http://localhost:3000",
+      "/api": {
+        // Адрес, на который Vite пересылает запрос.
+        target: "http://localhost:3000",
+
+        // Сохраняем исходный Host браузера.
+        changeOrigin: false,
+      },
     },
   },
   test: {

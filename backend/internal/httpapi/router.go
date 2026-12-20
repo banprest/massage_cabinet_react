@@ -33,3 +33,15 @@ func NewRouter(
 	HandlerFromMux(strict, mux)
 	return mux
 }
+
+func NewHandler(
+	db Pinger,
+	version string,
+	users authUsers,
+	sessions *scs.SessionManager,
+) http.Handler {
+	mux := NewRouter(db, version, users, sessions)
+	withSessions := sessions.LoadAndSave(mux)
+	protection := http.NewCrossOriginProtection()
+	return protection.Handler(withSessions)
+}

@@ -206,6 +206,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Запрос отклонён CSRF-защитой */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
             /** @description внутренняя ошибка сервиса */
             500: {
                 headers: {
@@ -248,6 +257,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Запрос отклонён CSRF-защитой */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
             };
             /** @description внутренняя ошибка сервиса */
             500: {

@@ -17,8 +17,7 @@ func TestMasterCabinet(t *testing.T) {
 	t.Run("guest", func(t *testing.T) {
 		sessions := scs.New()
 
-		mux := NewRouter(fakePinger{}, "test", loginUserFinder{}, sessions)
-		handler := sessions.LoadAndSave(mux)
+		handler := NewHandler(fakePinger{}, "test", loginUserFinder{}, sessions)
 
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 

@@ -55,10 +55,10 @@ func run() error {
 	sessions.Cookie.Secure = cfg.AppEnv == "production"
 
 	users := auth.NewStore(pool)
-	mux := httpapi.NewRouter(pool, version, users, sessions)
+	apiHandler := httpapi.NewHandler(pool, version, users, sessions)
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           sessions.LoadAndSave(mux),
+		Handler:           apiHandler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	logger.Info("starting HTTP server", "addr", addr, "env", cfg.AppEnv)
