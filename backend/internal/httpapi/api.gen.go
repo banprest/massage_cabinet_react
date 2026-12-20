@@ -339,6 +339,17 @@ func (response Login401Response) VisitLoginResponse(w http.ResponseWriter) error
 	return nil
 }
 
+type Login403TextResponse string
+
+func (response Login403TextResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
 type Login500Response struct {
 }
 
@@ -360,6 +371,17 @@ type Logout204Response struct {
 func (response Logout204Response) VisitLogoutResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type Logout403TextResponse string
+
+func (response Logout403TextResponse) VisitLogoutResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	w.WriteHeader(403)
+
+	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
 }
 
 type Logout500Response struct {
