@@ -74,6 +74,18 @@ paths:
             text/plain:
               schema:
                 type: string
+        "429":
+          description: Слишком много попыток входа
+          headers:
+            Retry-After:
+              description: Время до следующей попытки в секундах
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            text/plain:
+              schema:
+                type: string
         "500":
           description: внутренняя ошибка сервиса
   "/api/v1/health":

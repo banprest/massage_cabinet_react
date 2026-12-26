@@ -117,7 +117,7 @@ func TestCrossSiteRead(t *testing.T) {
 
 	t.Run("guest", func(t *testing.T) {
 		sessions := scs.New()
-		handler := NewHandler(fakePinger{}, "test", loginUserFinder{}, sessions)
+		handler := NewHandler(fakePinger{}, "test", loginUserFinder{}, sessions, newTestLimiter())
 		headers := map[string]string{
 			"Sec-Fetch-Site": "cross-site",
 		}
@@ -162,7 +162,7 @@ func TestLoginCSRFOrder(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.fetchSite, func(t *testing.T) {
 			sessions := scs.New()
-			handler := NewHandler(fakePinger{}, "test", loginUserFinder{}, sessions)
+			handler := NewHandler(fakePinger{}, "test", loginUserFinder{}, sessions, newTestLimiter())
 			headers := map[string]string{
 				"Sec-Fetch-Site": tt.fetchSite,
 				"Content-Type":   "application/json",

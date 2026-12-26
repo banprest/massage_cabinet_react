@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/banprest/massage_cabinet_react/backend/internal/ratelimit"
 )
 
 func handleUp(w http.ResponseWriter, r *http.Request) {
@@ -39,9 +40,11 @@ func NewHandler(
 	version string,
 	users authUsers,
 	sessions *scs.SessionManager,
+	limiter *ratelimit.RateLimiter,
 ) http.Handler {
 	mux := NewRouter(db, version, users, sessions)
 	withSessions := sessions.LoadAndSave(mux)
+	limited := limitLogin(withSessions, limiter)
 	protection := http.NewCrossOriginProtection()
-	return protection.Handler(withSessions)
+	return protection.Handler(limited)
 }

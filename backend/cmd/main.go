@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/banprest/massage_cabinet_react/backend/internal/auth"
 	"github.com/banprest/massage_cabinet_react/backend/internal/config"
 	"github.com/banprest/massage_cabinet_react/backend/internal/httpapi"
+	"github.com/banprest/massage_cabinet_react/backend/internal/ratelimit"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -55,7 +57,8 @@ func run() error {
 	sessions.Cookie.Secure = cfg.AppEnv == "production"
 
 	users := auth.NewStore(pool)
-	apiHandler := httpapi.NewHandler(pool, version, users, sessions)
+	loginLimiter := ratelimit.New(5, time.Minute)
+	apiHandler := httpapi.NewHandler(pool, version, users, sessions, loginLimiter)
 	server := &http.Server{
 		Addr:              addr,
 		Handler:           apiHandler,
@@ -63,7 +66,16 @@ func run() error {
 	}
 	logger.Info("starting HTTP server", "addr", addr, "env", cfg.AppEnv)
 	signalCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
+
+	var workers sync.WaitGroup
+	workers.Go(func() {
+		loginLimiter.RunCleanup(signalCtx, time.Minute)
+	})
+	defer func() {
+		stop()
+		workers.Wait()
+	}()
+
 	serverErr := make(chan error, 1)
 	go func() {
 		serverErr <- server.ListenAndServe()

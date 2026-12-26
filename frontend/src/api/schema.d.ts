@@ -267,6 +267,17 @@ export interface operations {
                     "text/plain": string;
                 };
             };
+            /** @description Слишком много попыток входа */
+            429: {
+                headers: {
+                    /** @description Время до следующей попытки в секундах */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
             /** @description внутренняя ошибка сервиса */
             500: {
                 headers: {

@@ -350,6 +350,27 @@ func (response Login403TextResponse) VisitLoginResponse(w http.ResponseWriter) e
 	return err
 }
 
+type Login429ResponseHeaders struct {
+	RetryAfter *int
+}
+
+type Login429TextResponse struct {
+	Body    string
+	Headers Login429ResponseHeaders
+}
+
+func (response Login429TextResponse) VisitLoginResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/plain")
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
+
+	_, err := w.Write([]byte(fmt.Sprint(response.Body)))
+	return err
+}
+
 type Login500Response struct {
 }
 

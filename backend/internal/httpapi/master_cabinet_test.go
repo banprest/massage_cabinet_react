@@ -17,7 +17,7 @@ func TestMasterCabinet(t *testing.T) {
 	t.Run("guest", func(t *testing.T) {
 		sessions := scs.New()
 
-		handler := NewHandler(fakePinger{}, "test", loginUserFinder{}, sessions)
+		handler := NewHandler(fakePinger{}, "test", loginUserFinder{}, sessions, newTestLimiter())
 
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 

@@ -36,7 +36,7 @@ func loginAs(t *testing.T, role string) (http.Handler, *http.Cookie, auth.User) 
 	authUserBody := `{"email":"demo@example.test","password":"test-password"}`
 
 	sessions := scs.New()
-	handler := NewHandler(fakePinger{}, "test", users, sessions)
+	handler := NewHandler(fakePinger{}, "test", users, sessions, newTestLimiter())
 
 	req := httptest.NewRequest(
 		http.MethodPost, "/api/v1/auth/login", strings.NewReader(authUserBody),
@@ -131,7 +131,7 @@ func TestLoginFailures(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			// Для каждого сценария создаём пустое хранилище сессий.
 			sessions := scs.New()
-			handler := NewHandler(fakePinger{}, "test", users, sessions)
+			handler := NewHandler(fakePinger{}, "test", users, sessions, newTestLimiter())
 
 			// Собираем POST с JSON текущего сценария, без входящей cookie.
 			req := httptest.NewRequest(
